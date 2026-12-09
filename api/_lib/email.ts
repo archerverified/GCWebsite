@@ -1,4 +1,5 @@
 import { Resend } from 'resend';
+import { formatServiceAddress, googleMapsUrl, type ServiceAddress } from './address';
 
 /**
  * Email Helper Library
@@ -12,13 +13,12 @@ import { Resend } from 'resend';
  * - EMAIL_REPLY_TO: Reply-to address for customer emails
  */
 
-export interface BookingPayload {
+export interface BookingPayload extends ServiceAddress {
   name: string;
   phone: string;
   email: string;
   date: string;
   time: string;
-  zipCode?: string;
   message?: string;
 }
 
@@ -123,12 +123,12 @@ export async function sendAdminBookingEmail(
             <a href="mailto:${payload.email}" style="color: #303135; text-decoration: none;">${payload.email}</a>
           </td>
         </tr>
-        ${payload.zipCode ? `
         <tr>
-          <td style="padding: 12px; border-bottom: 1px solid #eee; color: #666;">📍 Zip Code</td>
-          <td style="padding: 12px; border-bottom: 1px solid #eee; color: #303135; font-weight: 600;">${payload.zipCode}</td>
+          <td style="padding: 12px; border-bottom: 1px solid #eee; color: #666;">📍 Address</td>
+          <td style="padding: 12px; border-bottom: 1px solid #eee; color: #303135; font-weight: 600;">
+            <a href="${googleMapsUrl(payload)}" style="color: #303135;">${formatServiceAddress(payload)}</a>
+          </td>
         </tr>
-        ` : ''}
       </table>
 
       ${payload.message ? `
@@ -164,7 +164,8 @@ Customer Details:
 - Name: ${payload.name}
 - Phone: ${payload.phone}
 - Email: ${payload.email}
-${payload.zipCode ? `- Zip Code: ${payload.zipCode}` : ''}
+- Address: ${formatServiceAddress(payload)}
+- Map: ${googleMapsUrl(payload)}
 
 ${payload.message ? `Message: ${payload.message}` : ''}
 
@@ -243,8 +244,14 @@ export async function sendCustomerBookingEmail(
         <p style="margin: 0 0 8px 0; color: #303135;">
           <strong>Time:</strong> ${formattedTime}
         </p>
+        <p style="margin: 0 0 8px 0; color: #303135;">
+          <strong>Service Address:</strong> ${formatServiceAddress(payload)}
+        </p>
         <p style="margin: 0; color: #303135;">
           <strong>Service:</strong> Free Garage Door Inspection
+        </p>
+        <p style="margin: 12px 0 0 0; color: #666; font-size: 14px;">
+          Is this the right address? If not, reply to this email or call us so our technician goes to the right place.
         </p>
       </div>
 
@@ -286,7 +293,10 @@ APPOINTMENT DETAILS
 -------------------
 Date: ${formattedDate}
 Time: ${formattedTime}
+Service Address: ${formatServiceAddress(payload)}
 Service: Free Garage Door Inspection
+
+Is this the right address? If not, reply to this email or call us so our technician goes to the right place.
 
 Add to your calendar: ${eventLink}
 

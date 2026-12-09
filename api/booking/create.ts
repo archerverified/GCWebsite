@@ -1,6 +1,7 @@
 import type { VercelRequest, VercelResponse } from '@vercel/node';
 import { sendAdminBookingEmail, sendCustomerBookingEmail, type BookingPayload } from '../_lib/email';
 import { forwardToGoHighLevel } from '../_lib/ghl';
+import { formatServiceAddress, googleMapsUrl, SERVICE_STATE } from '../_lib/address';
 
 /**
  * Booking Creation Endpoint
@@ -27,7 +28,9 @@ interface BookingRequest {
   email: string;
   date: string;
   time: string;
-  zipCode?: string;
+  streetAddress: string;
+  city: string;
+  zipCode: string;
   message?: string;
   /** A2P/10DLC consent record captured by the booking form. */
   smsConsent?: boolean;
@@ -69,6 +72,20 @@ function validateRequest(body: Partial<BookingRequest>): ValidationErrors {
 
   if (!body.phone?.trim()) {
     errors.phone = 'Phone number is required';
+  }
+
+  if (!body.streetAddress?.trim()) {
+    errors.streetAddress = 'Service address is required';
+  }
+
+  if (!body.city?.trim()) {
+    errors.city = 'City is required';
+  }
+
+  if (!body.zipCode?.trim()) {
+    errors.zipCode = 'Zip code is required';
+  } else if (!/^\d{5}$/.test(body.zipCode.trim())) {
+    errors.zipCode = 'Zip code must be 5 digits';
   }
 
   if (!body.email?.trim()) {
@@ -205,20 +222,31 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     const tokenData = await tokenResponse.json() as { access_token: string };
     const accessToken = tokenData.access_token;
 
+    // Validation above guarantees all three parts are present.
+    const address = {
+      streetAddress: body.streetAddress!,
+      city: body.city!,
+      zipCode: body.zipCode!,
+    };
+    const serviceAddress = formatServiceAddress(address);
+
     // Build event datetime strings
     const startDateTime = combineDateAndTime(body.date!, body.time!);
     const endDateTime = addMinutes(startDateTime, 30);
 
     // Create calendar event
     const eventBody = {
-      summary: `Garage Cowboy Inspection - ${body.name}`,
+      summary: `Garage Cowboy Inspection - ${body.name} (${address.city.trim()})`,
+      // Shown as a tappable Maps link in Google Calendar and on the customer's invite.
+      location: serviceAddress,
       description: `
 Booking Details:
 ────────────────
 Name: ${body.name}
 Phone: ${body.phone}
 Email: ${body.email}
-Zip Code: ${body.zipCode || 'N/A'}
+Service Address: ${serviceAddress}
+Map: ${googleMapsUrl(address)}
 
 Message:
 ${body.message || 'No message provided'}
@@ -301,7 +329,7 @@ Source: ${bookingSource}
       email: body.email!,
       date: body.date!,
       time: body.time!,
-      zipCode: body.zipCode,
+      ...address,
       message: body.message,
     };
 
@@ -330,7 +358,10 @@ Source: ${bookingSource}
       name: body.name!,
       email: body.email!,
       phone: body.phone!,
-      postalCode: body.zipCode,
+      streetAddress: address.streetAddress.trim(),
+      city: address.city.trim(),
+      state: SERVICE_STATE,
+      postalCode: address.zipCode.trim(),
       message: body.message,
       appointmentDate: body.date!,
       appointmentTime: body.time!.substring(0, 5),
