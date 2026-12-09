@@ -42,6 +42,7 @@ const BLOCKED_HOST_PATTERNS = [
   /(^|\.)google-analytics\.com$/i,
   /(^|\.)analytics\.google\.com$/i,
   /(^|\.)doubleclick\.net$/i,
+  /(^|\.)bzrcdn\.openai\.com$/i,
 ];
 
 function isBlockedUrl(url) {
@@ -92,7 +93,7 @@ async function prerenderRoute(browser, route) {
     // by the inline bootstrap, or any chat-widget DOM. The ORIGINAL LeadConnector
     // loader <script> from index.html is explicitly preserved.
     await page.evaluate((loaderSrc) => {
-      const thirdParty = /leadconnectorhq|googletagmanager|google-analytics|analytics\.google|doubleclick/i;
+      const thirdParty = /leadconnectorhq|googletagmanager|google-analytics|analytics\.google|doubleclick|bzrcdn\.openai\.com/i;
       document.querySelectorAll('script, iframe, div, link').forEach((el) => {
         const src = el.getAttribute('src') || el.getAttribute('href') || '';
         if (el.tagName === 'SCRIPT' && src === loaderSrc) return; // keep widget loader
