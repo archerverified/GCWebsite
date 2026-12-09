@@ -55,6 +55,7 @@ function reportBookingConversion(source: string) {
     const w = window as typeof window & {
       dataLayer?: unknown[];
       gtag?: (...args: unknown[]) => void;
+      oaiq?: (...args: unknown[]) => void;
     };
 
     w.dataLayer?.push({ event: "booking_submitted", booking_source: source });
@@ -63,6 +64,9 @@ function reportBookingConversion(source: string) {
     if (sendTo) {
       w.gtag?.("event", "conversion", { send_to: sendTo });
     }
+
+    // OpenAI Pixel (bootstrapped in index.html <head>).
+    w.oaiq?.("measure", "appointment_scheduled", { type: "customer_action" });
   } catch {
     // Analytics failures are never worth surfacing to a customer who just booked.
   }
