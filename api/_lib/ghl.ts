@@ -23,7 +23,10 @@ export interface GhlLead {
   name: string;
   email: string;
   phone: string;
-  postalCode?: string;
+  streetAddress: string;
+  city: string;
+  state: string;
+  postalCode: string;
   message?: string;
   /** Appointment date, YYYY-MM-DD. */
   appointmentDate: string;
@@ -68,7 +71,10 @@ export async function forwardToGoHighLevel(
     full_name: lead.name,
     email: lead.email,
     phone: lead.phone,
-    postal_code: lead.postalCode ?? '',
+    address1: lead.streetAddress,
+    city: lead.city,
+    state: lead.state,
+    postal_code: lead.postalCode,
     message: lead.message ?? '',
     appointment_date: lead.appointmentDate,
     appointment_time: lead.appointmentTime,

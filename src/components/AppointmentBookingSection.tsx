@@ -128,6 +128,9 @@ type FieldKey =
   | "name"
   | "email"
   | "phone"
+  | "streetAddress"
+  | "city"
+  | "zipCode"
   | "preferredDate"
   | "preferredTime"
   | "smsConsent";
@@ -161,6 +164,8 @@ export function AppointmentBookingSection({
     name: "",
     email: "",
     phone: "",
+    streetAddress: "",
+    city: "",
     zipCode: "",
     message: "",
     preferredDate: "",
@@ -187,6 +192,8 @@ export function AppointmentBookingSection({
       name: "",
       email: "",
       phone: "",
+      streetAddress: "",
+      city: "",
       zipCode: "",
       message: "",
       preferredDate: "",
@@ -227,6 +234,11 @@ export function AppointmentBookingSection({
       next.email = "Please enter your email address.";
     if (!formData.phone.trim())
       next.phone = "Please enter your phone number.";
+    if (!formData.streetAddress.trim())
+      next.streetAddress = "Please enter the service address.";
+    if (!formData.city.trim()) next.city = "Please enter the city.";
+    if (!/^\d{5}$/.test(formData.zipCode.trim()))
+      next.zipCode = "Please enter a 5-digit zip code.";
     if (!formData.preferredDate)
       next.preferredDate = "Please choose a date.";
     if (!formData.preferredTime)
@@ -259,6 +271,8 @@ export function AppointmentBookingSection({
           email: formData.email,
           date: formData.preferredDate,
           time: formData.preferredTime,
+          streetAddress: formData.streetAddress,
+          city: formData.city,
           zipCode: formData.zipCode,
           message: formData.message,
           // Consent record: the flag, the exact wording shown, and when it was given.
@@ -454,7 +468,7 @@ export function AppointmentBookingSection({
               </div>
             </div>
 
-            {/* Phone + Zip */}
+            {/* Phone + Service Address */}
             <div className="flex flex-col gap-4">
               <div className="flex flex-col gap-1.5">
                 <Label htmlFor="booking-phone" className={labelClass}>
@@ -492,20 +506,113 @@ export function AppointmentBookingSection({
               </div>
 
               <div className="flex flex-col gap-1.5">
+                <Label htmlFor="booking-street" className={labelClass}>
+                  Service Address {requiredMark}
+                </Label>
+                <Input
+                  id="booking-street"
+                  name="streetAddress"
+                  type="text"
+                  autoComplete="street-address"
+                  value={formData.streetAddress}
+                  onChange={(e) => updateField("streetAddress", e.target.value)}
+                  required
+                  aria-required="true"
+                  aria-invalid={!!errors.streetAddress}
+                  aria-describedby={
+                    errors.streetAddress ? "booking-street-error" : undefined
+                  }
+                  disabled={isSubmitting}
+                  className={cn(
+                    fieldShell,
+                    "h-12 px-4 normal-case",
+                    errors.streetAddress && "border-destructive"
+                  )}
+                />
+                {errors.streetAddress && (
+                  <p
+                    id="booking-street-error"
+                    role="alert"
+                    className={errorClass}
+                  >
+                    {errors.streetAddress}
+                  </p>
+                )}
+              </div>
+            </div>
+
+            {/* City + Zip (state is always TX; the service area is DFW only) */}
+            <div className="flex flex-col gap-4">
+              <div className="flex flex-col gap-1.5">
+                <Label htmlFor="booking-city" className={labelClass}>
+                  City {requiredMark}
+                </Label>
+                <Input
+                  id="booking-city"
+                  name="city"
+                  type="text"
+                  autoComplete="address-level2"
+                  value={formData.city}
+                  onChange={(e) => updateField("city", e.target.value)}
+                  required
+                  aria-required="true"
+                  aria-invalid={!!errors.city}
+                  aria-describedby={
+                    errors.city ? "booking-city-error" : undefined
+                  }
+                  disabled={isSubmitting}
+                  className={cn(
+                    fieldShell,
+                    "h-12 px-4 normal-case",
+                    errors.city && "border-destructive"
+                  )}
+                />
+                {errors.city && (
+                  <p
+                    id="booking-city-error"
+                    role="alert"
+                    className={errorClass}
+                  >
+                    {errors.city}
+                  </p>
+                )}
+              </div>
+
+              <div className="flex flex-col gap-1.5">
                 <Label htmlFor="booking-zip" className={labelClass}>
-                  Zip Code
+                  Zip Code {requiredMark}
                 </Label>
                 <Input
                   id="booking-zip"
                   name="zipCode"
                   type="text"
                   inputMode="numeric"
+                  maxLength={5}
                   autoComplete="postal-code"
                   value={formData.zipCode}
                   onChange={(e) => updateField("zipCode", e.target.value)}
+                  required
+                  aria-required="true"
+                  aria-invalid={!!errors.zipCode}
+                  aria-describedby={
+                    errors.zipCode ? "booking-zip-error" : undefined
+                  }
                   disabled={isSubmitting}
-                  className={cn(fieldShell, "h-12 px-4 normal-case")}
+                  className={cn(
+                    fieldShell,
+                    "h-12 px-4 normal-case",
+                    errors.zipCode && "border-destructive"
+                  )}
                 />
+                {errors.zipCode && (
+                  <p
+                    id="booking-zip-error"
+                    role="alert"
+                    className={errorClass}
+                  >
+                    {errors.zipCode}
+                  </p>
+                )}
               </div>
             </div>
 
@@ -631,8 +738,8 @@ export function AppointmentBookingSection({
               </div>
             </div>
 
-            {/* Message */}
-            <div className="flex flex-col gap-1.5">
+            {/* Message: full-width row under the four field columns */}
+            <div className="flex flex-col gap-1.5 sm:col-span-2 xl:col-span-4">
               <Label htmlFor="booking-message" className={labelClass}>
                 Message
               </Label>
@@ -641,12 +748,12 @@ export function AppointmentBookingSection({
                 name="message"
                 value={formData.message}
                 onChange={(e) => updateField("message", e.target.value)}
-                rows={4}
+                rows={3}
                 placeholder="Tell us about your garage door issue (optional)"
                 disabled={isSubmitting}
                 className={cn(
                   fieldShell,
-                  "min-h-[120px] px-4 py-3 normal-case h-full"
+                  "min-h-[96px] px-4 py-3 normal-case"
                 )}
               />
             </div>
