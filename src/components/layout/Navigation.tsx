@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Link, NavLink, useLocation } from "react-router-dom";
-import { Phone } from "lucide-react";
+import { CalendarDays, Phone } from "lucide-react";
 import svgPaths from "../../imports/svg-4h36s9ufjv";
 import imgGoogle from "figma:asset/43868bc8eeea26f5e93f178b6ba8e3677c4213e1.png";
 import imgFacebook from "figma:asset/8dbe5f86efa1469441d188b9e45cc6558331091f.png";
@@ -203,17 +203,16 @@ export function Navigation() {
               />
             </a>
 
-            {/* Desktop: Full CTA button (xl+) */}
-            <a
-              href="tel:8172560122"
+            {/* Desktop: Full CTA button (xl+) — opens the booking form */}
+            <Link
+              to="/contact#book"
               className="hidden xl:flex items-center gap-2 rounded-[var(--radius-gc-xl)] px-4 2xl:px-6 py-3 bg-gc-yellow border-2 border-gc-ink shadow-md hover:shadow-lg transition-all font-product-sans whitespace-nowrap shrink-0 outline-none focus-visible:ring-2 focus-visible:ring-gc-yellow focus-visible:ring-offset-2 focus-visible:ring-offset-gc-ink"
-              aria-label="Call to schedule a free inspection at 817-256-0122"
             >
-              <Phone size={22} className="text-gc-ink" aria-hidden="true" />
+              <CalendarDays size={22} className="text-gc-ink" aria-hidden="true" />
               <span className="font-product-sans font-black text-sm 2xl:text-base leading-none whitespace-nowrap text-gc-ink">
-                SCHEDULE A FREE INSPECTION
+                BOOK A FREE INSPECTION
               </span>
-            </a>
+            </Link>
           </div>
         </div>
       </div>

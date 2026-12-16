@@ -14,9 +14,16 @@ export function ContactQuickActions({
     <div
       className={
         className ??
-        "flex flex-col sm:flex-row items-center justify-center gap-3 sm:gap-4"
+        "flex flex-col sm:flex-row sm:flex-wrap items-center justify-center gap-3 sm:gap-4"
       }
     >
+      <Button asChild variant="primary" size="cta">
+        <a href="tel:+18172560122" aria-label="Call Garage Cowboy">
+          <Phone />
+          Call Now
+        </a>
+      </Button>
+
       <Button asChild variant="primary" size="cta">
         <a
           href="/garage-cowboy.vcf"
@@ -25,13 +32,6 @@ export function ContactQuickActions({
         >
           <UserPlus />
           Add to Contacts
-        </a>
-      </Button>
-
-      <Button asChild variant="primary" size="cta">
-        <a href="tel:+18172560122" aria-label="Call Garage Cowboy">
-          <Phone />
-          Call Now
         </a>
       </Button>
 
