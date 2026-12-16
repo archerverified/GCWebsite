@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState, type FormEvent } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { Link, useLocation, useNavigate } from "react-router-dom";
 import { toast } from "sonner";
 import { CalendarDays } from "lucide-react";
 import svgPaths from "../imports/svg-pry7uv8zg5";
@@ -22,6 +22,7 @@ import {
 import { cn } from "./ui/utils";
 import { testimonials } from "../data/testimonials";
 import { BUSINESS_INFO } from "../seo/site";
+import { CarouselPauseButton, prefersReducedMotion } from "./sections/CarouselPauseButton";
 
 // Exact SMS opt-in language shown beside the consent checkbox. Exported because the same
 // string is transmitted with the booking and stored as the consent record, so what the
@@ -139,6 +140,22 @@ type FieldKey =
   | "preferredTime"
   | "smsConsent";
 
+// Anchor that "Book" links target, e.g. /contact#book.
+export const BOOKING_SECTION_ID = "book";
+
+// DOM id of each field's control, in on-screen order: the first invalid one gets focus.
+const FIELD_ELEMENT_IDS: Record<FieldKey, string> = {
+  name: "booking-name",
+  email: "booking-email",
+  phone: "booking-phone",
+  streetAddress: "booking-street",
+  city: "booking-city",
+  zipCode: "booking-zip",
+  preferredDate: "booking-date",
+  preferredTime: "booking-time",
+  smsConsent: "booking-sms-consent",
+};
+
 export interface AppointmentBookingSectionProps {
   includeTestimonials?: boolean;
   /**
@@ -164,6 +181,9 @@ export function AppointmentBookingSection({
   // Kept out of formData (which is all strings) and never pre-checked.
   const [smsConsent, setSmsConsent] = useState(false);
   const [errors, setErrors] = useState<Partial<Record<FieldKey, string>>>({});
+  // Shown in a panel above the submit button when the booking request fails.
+  const [submitError, setSubmitError] = useState<string | null>(null);
+  const [isCarouselPaused, setIsCarouselPaused] = useState(prefersReducedMotion);
   const [formData, setFormData] = useState({
     name: "",
     email: "",
@@ -183,13 +203,20 @@ export function AppointmentBookingSection({
 
   const timeSlots = useMemo(() => buildTimeSlots(), []);
 
+  // react-router does not scroll to a URL hash, so a "Book" link lands here explicitly.
+  const { hash } = useLocation();
   useEffect(() => {
-    if (!includeTestimonials) return;
+    if (hash !== `#${BOOKING_SECTION_ID}`) return;
+    document.getElementById(BOOKING_SECTION_ID)?.scrollIntoView();
+  }, [hash]);
+
+  useEffect(() => {
+    if (!includeTestimonials || isCarouselPaused) return;
     const interval = setInterval(() => {
       setCurrentSlide((prev) => (prev + 1) % testimonials.length);
     }, 5000);
     return () => clearInterval(interval);
-  }, [includeTestimonials]);
+  }, [includeTestimonials, isCarouselPaused]);
 
   const resetForm = () => {
     setFormData({
@@ -205,6 +232,7 @@ export function AppointmentBookingSection({
     });
     setSmsConsent(false);
     setErrors({});
+    setSubmitError(null);
     setSubmitSuccess(false);
     setEmailStatus(null);
   };
@@ -256,10 +284,15 @@ export function AppointmentBookingSection({
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
 
+    setSubmitError(null);
+
     const validationErrors = validate();
-    if (Object.keys(validationErrors).length > 0) {
+    const firstInvalid = (Object.keys(FIELD_ELEMENT_IDS) as FieldKey[]).find(
+      (key) => key in validationErrors,
+    );
+    if (firstInvalid) {
       setErrors(validationErrors);
-      toast.error("Please fill in all required fields");
+      document.getElementById(FIELD_ELEMENT_IDS[firstInvalid])?.focus();
       return;
     }
 
@@ -287,14 +320,20 @@ export function AppointmentBookingSection({
         }),
       });
 
-      const data = await response.json();
+      // A gateway or platform error can answer with HTML, so only JSON is parsed.
+      const isJson = (response.headers.get("content-type") ?? "").includes(
+        "application/json",
+      );
+      const data = isJson ? await response.json() : null;
 
-      if (!response.ok) {
-        if (data.fields) {
-          const fieldErrors = Object.values(data.fields).join(", ");
-          throw new Error(fieldErrors);
-        }
-        throw new Error(data.message || "Failed to schedule appointment");
+      if (!response.ok || !data) {
+        // The API's field messages are written for customers; anything else is not.
+        const fieldMessages =
+          data?.fields ? Object.values(data.fields).join(" ") : "";
+        setSubmitError(
+          fieldMessages || "We couldn't book your appointment online.",
+        );
+        return;
       }
 
       reportBookingConversion(source);
@@ -319,10 +358,9 @@ export function AppointmentBookingSection({
       } else {
         toast.success("Booked! Added to calendar. Email may be delayed.");
       }
-    } catch (err) {
-      const errorMessage =
-        err instanceof Error ? err.message : "An error occurred";
-      toast.error(errorMessage);
+    } catch {
+      // Network failure: the request never reached the booking API.
+      setSubmitError("We couldn't reach our booking system.");
     } finally {
       setIsSubmitting(false);
     }
@@ -340,6 +378,7 @@ export function AppointmentBookingSection({
 
   return (
     <div
+      id={BOOKING_SECTION_ID}
       className={
         includeTestimonials
           ? "bg-gc-yellow rounded-tl-[var(--radius-gc-xl)] rounded-tr-[var(--radius-gc-xl)] border-l-[3px] border-r-[3px] border-gc-ink relative font-product-sans uppercase"
@@ -817,6 +856,22 @@ export function AppointmentBookingSection({
 
             {/* Submit */}
             <div className="flex flex-col items-center justify-center gap-4 lg:shrink-0">
+              {submitError && (
+                <div
+                  role="alert"
+                  className="w-full max-w-sm rounded-[var(--radius-gc-md)] border-2 border-gc-ink bg-white p-4 text-center normal-case"
+                >
+                  <p className="font-product-sans font-bold text-gc-ink">
+                    {submitError} Please call us and we'll book it for you.
+                  </p>
+                  <a
+                    href="tel:+18172560122"
+                    className="mt-2 inline-block font-product-sans font-black text-lg text-gc-ink underline"
+                  >
+                    Call (817) 256-0122
+                  </a>
+                </div>
+              )}
               <Button
                 type="submit"
                 variant="primary"
@@ -921,6 +976,10 @@ export function AppointmentBookingSection({
                   />
                 </button>
               ))}
+              <CarouselPauseButton
+                isPaused={isCarouselPaused}
+                onToggle={() => setIsCarouselPaused((paused) => !paused)}
+              />
             </div>
           </div>
         </div>

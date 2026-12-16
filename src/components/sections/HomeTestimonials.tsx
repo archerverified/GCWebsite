@@ -2,16 +2,19 @@ import { useState, useEffect } from "react";
 import svgPaths from "../../imports/svg-pry7uv8zg5";
 import imgVerified from "figma:asset/52e672056319f396f2b1bf45a03eee134d6b47d8.png";
 import { testimonials } from "../../data/testimonials";
+import { CarouselPauseButton, prefersReducedMotion } from "./CarouselPauseButton";
 
 export function HomeTestimonials() {
   const [currentSlide, setCurrentSlide] = useState(0);
+  const [isPaused, setIsPaused] = useState(prefersReducedMotion);
 
   useEffect(() => {
+    if (isPaused) return;
     const interval = setInterval(() => {
       setCurrentSlide((prev) => (prev + 1) % testimonials.length);
     }, 5000);
     return () => clearInterval(interval);
-  }, []);
+  }, [isPaused]);
 
   const nextSlide = () => {
     setCurrentSlide((prev) => (prev + 1) % testimonials.length);
@@ -85,6 +88,7 @@ export function HomeTestimonials() {
               />
             </button>
           ))}
+          <CarouselPauseButton isPaused={isPaused} onToggle={() => setIsPaused((paused) => !paused)} />
         </div>
       </div>
     </div>
