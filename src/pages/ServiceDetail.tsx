@@ -29,7 +29,7 @@ export function ServiceDetail() {
   // Create schemas for this page
   const serviceSchema = createServiceSchema(
     content.title,
-    content.intro || content.description || `Professional ${content.title} services in Dallas-Fort Worth`,
+    content.description || content.intro || `Professional ${content.title} services in Dallas-Fort Worth`,
     slug,
     CONTENT_LAST_UPDATED_ISO
   );
@@ -61,7 +61,7 @@ export function ServiceDetail() {
     <main className="bg-white">
       <Seo
         title={content.metaTitle || content.title}
-        description={content.intro || content.description || `Professional ${content.title} services in Dallas-Fort Worth. Expert technicians, same-day service. Call (817) 256-0122.`}
+        description={content.description || content.intro || `Professional ${content.title} services in Dallas-Fort Worth. Expert technicians, same-day service. Call (817) 256-0122.`}
         canonicalPath={`/services/${slug}`}
         schema={schemas}
       />
