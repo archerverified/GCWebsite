@@ -36,7 +36,7 @@ export function StickyCallBar() {
           size="cta"
           className="min-h-12 min-w-0 shrink-0 basis-[6.5rem] px-1.5 text-sm sm:min-h-14 sm:basis-auto sm:px-4 sm:text-base"
         >
-          <Link to="/contact" aria-label="Request a free quote">
+          <Link to="/contact#book" aria-label="Request a free quote">
             <span className="truncate">Free Quote</span>
           </Link>
         </Button>
